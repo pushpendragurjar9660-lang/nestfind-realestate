@@ -30,8 +30,8 @@ export default function Listings() {
     Object.keys(params).forEach((k) => !params[k] && delete params[k]);
     api.get("/properties", { params })
       .then((res) => {
-        setProperties(res.data.properties);
-        setPages(res.data.pages);
+        setProperties(res.data?.properties || []);
+        setPages(res.data?.pages || 1);
       })
       .catch(() => {})
       .finally(() => setLoading(false));
