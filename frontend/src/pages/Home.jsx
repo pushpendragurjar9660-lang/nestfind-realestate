@@ -11,7 +11,7 @@ export default function Home() {
 
   useEffect(() => {
     api.get("/properties?limit=6&sort=-createdAt")
-      .then((res) => setProperties(res.data.properties))
+      .then((res) => setProperties(res.data?.properties || []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
