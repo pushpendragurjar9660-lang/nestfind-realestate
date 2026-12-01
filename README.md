@@ -88,6 +88,8 @@ npm run dev
 
 The API will run at `http://localhost:5000`. Visit `http://localhost:5000/api/health` to confirm it's up.
 
+If port 5000 is already occupied on your machine, set `PORT=5001` in the ignored `backend/.env`, then run the frontend with `VITE_PROXY_TARGET=http://localhost:5001 npm run dev` so its API proxy uses the same port.
+
 ---
 
 ## 4. Frontend setup
@@ -150,8 +152,10 @@ This app is split into three independently-hosted pieces, all of which have gene
 | Images | [Cloudinary](https://cloudinary.com) | Already wired into the backend |
 
 ### Step 1 — MongoDB Atlas
-1. Create a free cluster at Atlas, add a database user, and allow access from anywhere (`0.0.0.0/0`) under Network Access — or add Render's specific IPs later for tighter security.
-2. Copy the connection string (`mongodb+srv://...`).
+1. Create a free cluster and add a **database user** under Atlas **Database Access**. This is separate from your Atlas website login.
+2. Under **Network Access**, allow Render's outbound IP addresses for the service's region. Use `0.0.0.0/0` only temporarily to diagnose an IP allowlist issue; it allows connections from anywhere.
+3. Copy the cluster connection string and put it in `MONGO_URI`. URL-encode reserved characters in the password (for example `@` as `%40`); never commit or print the URI.
+4. If the URI has a database path such as `/realestate` and no `authSource`, MongoDB uses that database for authentication. Atlas users are commonly authenticated against `admin`; in that case add `authSource=admin` to the query string (or choose the user's actual authentication database). Do not change this blindly if the database user was created with another authentication database.
 
 ### Step 2 — Cloudinary
 1. Sign up free at cloudinary.com.
@@ -174,20 +178,17 @@ This app is split into three independently-hosted pieces, all of which have gene
 
 > **Note on Render's free tier:** the service spins down after ~15 min of inactivity and takes ~30–50s to wake up on the next request. This is normal — not a bug. Paid tiers avoid this.
 
-### Step 4 — Deploy the frontend (Vercel)
-1. In Vercel, **Add New → Project**, import the same repo, and set:
-   - **Root Directory:** `frontend`
-   - **Framework Preset:** Vite (auto-detected)
-2. Add an environment variable:
-   - `VITE_API_URL` = `https://nestfind-backend.onrender.com/api` (your Render URL + `/api`)
-3. Deploy. Note the resulting URL, e.g. `https://nestfind.vercel.app`.
-4. A `vercel.json` (SPA rewrites) is already included in `frontend/`, so client-side routing works correctly. A `netlify.toml` is also included if you deploy to Netlify instead.
+### Step 4 — Deploy the frontend (Netlify)
+1. In Netlify, import the same repo and set the base directory to `frontend`, build command to `npm run build`, and publish directory to `dist`.
+2. In **Site configuration → Environment variables**, set `VITE_API_URL` to your actual Render service URL followed by `/api`, for example `https://<your-render-service>.onrender.com/api`. Do not use the example hostname literally.
+3. Deploy or trigger a new deploy after adding/changing the variable; Vite embeds it at build time.
+4. `netlify.toml` includes the SPA rewrite for React Router routes.
 
 ### Step 5 — Connect the two
-1. Go back to Render → your backend service → Environment → update `CLIENT_URL` to your Vercel URL (e.g. `https://nestfind.vercel.app`). You can list several comma-separated origins if you also want to keep local dev working, e.g.:
-   `CLIENT_URL=http://localhost:5173,https://nestfind.vercel.app`
-2. Redeploy the backend so the new CORS setting takes effect.
-3. (Optional) Run `npm run seed` — either locally pointed at your Atlas DB, or via Render's shell — to create demo accounts and sample listings.
+1. In Render → your backend service → **Environment**, set `CLIENT_URL` to the exact Netlify site origin (no path or trailing slash). Include each custom domain as a comma-separated origin if needed, e.g. `https://<your-site>.netlify.app,https://www.example.com`.
+2. Ensure Render has `MONGO_URI`, `JWT_SECRET`, and the required `CLOUDINARY_*` variables. Keep `MONGO_URI` and all secrets in Render's environment settings, not in Git.
+3. Redeploy the backend so the environment changes take effect, then check `https://<your-render-service>.onrender.com/api/health`. It should return HTTP 200 and `"database":"connected"`.
+4. (Optional) Run `npm run seed` — either locally pointed at your Atlas DB, or via Render's shell — to create demo accounts and sample listings.
 
 ### Will it work on all devices?
 Yes — once deployed, the site is reachable from any phone, tablet, or desktop browser over the internet, and the responsive Tailwind layout adapts automatically to each screen size (see the earlier note on this). There's nothing device-specific in the code; the same deployed URLs work everywhere.

@@ -180,7 +180,8 @@ const seedDemoProperties = async () => {
     throw new Error(`${DEMO_OWNER_EMAIL} exists but is not an owner account.`);
   }
 
-  const demoProperties = buildDemoProperties(owner._id);
+  const demoPropertyCount = Math.max(0, Number.parseInt(process.env.DEMO_PROPERTY_COUNT || "50", 10));
+  const demoProperties = buildDemoProperties(owner._id).slice(0, demoPropertyCount);
   const possibleTitles = demoProperties.flatMap(({ title }, index) => [
     title,
     `Demo ${String(index + 1).padStart(2, "0")} - ${title}`,

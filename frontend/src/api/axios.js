@@ -4,7 +4,14 @@ import axios from "axios";
 // path, which Vite's dev server proxies to http://localhost:5000 (see vite.config.js).
 // In production, set VITE_API_URL to your deployed backend's URL, e.g.
 // https://your-backend.onrender.com/api
-const baseURL = import.meta.env.VITE_API_URL || "/api";
+const configuredBaseURL = import.meta.env.VITE_API_URL?.trim();
+const baseURL = configuredBaseURL || "/api";
+
+if (import.meta.env.PROD && !configuredBaseURL) {
+  console.error(
+    "VITE_API_URL is not set. Configure it to your Render API URL ending in /api, then redeploy the frontend."
+  );
+}
 
 const api = axios.create({
   baseURL,
